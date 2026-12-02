@@ -1,0 +1,354 @@
+<!doctype html>
+<!--
+  TripCrew 웹 제안 스파이크 페이지 (본 구현 아님).
+  - 허용 오리진(CloudKit 콘솔 API 토큰의 Allowed Origins)에 올려서 연다: https://mytripcrew.github.io/... 또는 http://localhost:<port>
+  - API 토큰은 이 파일에 넣지 않는다. 페이지의 입력칸에 직접 붙여 넣는다(브라우저 localStorage에만 저장).
+  - 쓰기 버튼은 Development 환경에서 먼저 시험한다.
+  자세한 절차: docs/web-suggest-spike.md
+-->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TripCrew web suggest spike</title>
+<style>
+  body { font: 15px/1.5 -apple-system, system-ui, sans-serif; max-width: 760px; margin: 16px auto; padding: 0 12px; }
+  fieldset { margin: 12px 0; border: 1px solid #ccc; border-radius: 8px; }
+  label { display: block; margin: 4px 0; }
+  input, select { width: 100%; box-sizing: border-box; padding: 6px; font: inherit; }
+  button { margin: 6px 6px 0 0; padding: 6px 12px; font: inherit; }
+  pre { background: #111; color: #ddd; padding: 8px; border-radius: 6px; white-space: pre-wrap; word-break: break-all; max-height: 420px; overflow: auto; font-size: 12px; }
+</style>
+<script src="https://cdn.apple-cloudkit.com/ck/2/cloudkit.js" async></script>
+</head>
+<body>
+<h1>TripCrew 웹 제안 스파이크</h1>
+
+<fieldset><legend>0. 설정</legend>
+  <label>API 토큰 (직접 붙여 넣기) <input id="apiToken" type="password" autocomplete="off"></label>
+  <label>환경 <select id="env"><option>development</option><option>production</option></select></label>
+  <label>초대 링크 또는 share 토큰 (mytripcrew.github.io/invite?share=…&amp;m=… 또는 www.icloud.com/share/…)
+    <input id="invite"></label>
+  <label>멤버 ID (m, 초대 링크에 있으면 자동) <input id="memberId"></label>
+  <button id="btnConfigure">설정 적용</button>
+</fieldset>
+
+<fieldset><legend>1. 로그인 · 공유 수락 · 읽기</legend>
+  <div id="apple-sign-in-button"></div><div id="apple-sign-out-button"></div>
+  <button id="btnAccept" disabled>공유 수락</button>
+  <button id="btnZones" disabled>공유 DB 존 목록</button>
+  <button id="btnRead" disabled>크루 존 읽기</button>
+  <button id="btnDiag" disabled>진단: 내 정보·개인 DB</button>
+  <label>여행 <select id="trip"></select></label>
+</fieldset>
+
+<fieldset><legend>2. 쓰기 (Development에서 먼저)</legend>
+  <button id="btnSeat" disabled>멤버 자리 연결 (Member.userRecordName 기록)</button>
+  <label>장소 이름 <input id="pTitle" value="테스트 맛집"></label>
+  <label>주소 <input id="pAddress" value="서울 중구 세종대로 110"></label>
+  <label>위도 <input id="pLat" value="37.5662952"></label>
+  <label>경도 <input id="pLng" value="126.9779451"></label>
+  <label>Google placeId (선택) <input id="pPlaceId"></label>
+  <label>메모 <input id="pNote" value="웹에서 제안"></label>
+  <label>넣을 곳 <select id="target"></select></label>
+  <label>시간 (일자를 고른 경우) <input id="pTime" type="time" value="12:00"></label>
+  <button id="btnSuggest" disabled>제안 저장</button>
+</fieldset>
+
+<pre id="log"></pre>
+
+<script>
+const CONTAINER_ID = 'iCloud.com.choi.MyTripCrew';
+const $ = (id) => document.getElementById(id);
+const state = { container: null, db: null, user: null, zoneID: null, records: [], crew: null };
+
+// 로그에 토큰·암호화 키·큰 바이너리가 찍히지 않게 걸러낸다 (로그를 그대로 복사해 공유하므로).
+const REDACT_KEYS = new Set(['_request', 'headers', '_headers', 'ckAPIToken', 'ckWebAuthToken', 'protectionInfo', 'invitedPCS',
+  'selfAddedPCS', 'chainProtectionInfo', 'chainPrivateKey', 'crewPayload', 'stableUrl', 'encryptedPublicSharingKey', 'lookupInfo']);
+function redact(key, value) {
+  if (REDACT_KEYS.has(key)) return '[생략]';
+  if (typeof value === 'string' && value.length > 200) return value.slice(0, 40) + '…[생략]';
+  return value;
+}
+function log(label, value) {
+  if (value && value._httpResponse && value._httpResponse.body) value = value._httpResponse.body;
+  const text = value === undefined ? '' : (typeof value === 'string' ? value : JSON.stringify(value, redact, 2));
+  $('log').textContent = `[${new Date().toLocaleTimeString()}] ${label}\n${text}\n\n` + $('log').textContent;
+}
+function errInfo(e) {
+  if (!e) return e;
+  const req = e._request || {};
+  const http = e._httpResponse || {};
+  return { ckErrorCode: e.ckErrorCode, serverErrorCode: e.serverErrorCode, reason: e.reason, uuid: e.uuid,
+    httpStatus: http.status, endpoint: [req._containerEnvironment, req._databaseName, req._apiEntityName, req._apiAction].join('/'),
+    body: http.body };
+}
+
+// ---- 입력 복원 ----
+for (const id of ['apiToken', 'env', 'invite', 'memberId']) {
+  const v = localStorage.getItem('spike.' + id); if (v) $(id).value = v;
+}
+(function readQuery() {
+  const q = new URLSearchParams(location.search);
+  if (q.get('share')) $('invite').value = location.href;
+  if (q.get('m')) $('memberId').value = q.get('m');
+})();
+
+function parseShareToken(input) {
+  const s = (input || '').trim();
+  try {
+    const u = new URL(s);
+    // 링크가 두 번 이어 붙어도 앞의 ObjectId(24자 hex)만 쓴다
+    if (u.searchParams.get('share')) return { token: u.searchParams.get('share'), m: ((u.searchParams.get('m') || '').match(/^[0-9a-f]{24}/) || [null])[0] };
+    const m = u.pathname.match(/\/share\/([^/]+)/);
+    if (m) return { token: m[1], m: null };
+  } catch (_) {}
+  return { token: s, m: null };
+}
+
+// ---- 앱과 같은 ID 규칙 ----
+// Realm ObjectId: 4바이트 초 + 5바이트 랜덤 + 3바이트 카운터 → 24자리 hex. 앱 fromCKRecord는 recordName이 ObjectId가 아니면 버린다.
+let oidCounter = Math.floor(Math.random() * 0xffffff);
+function newObjectId() {
+  const ts = Math.floor(Date.now() / 1000).toString(16).padStart(8, '0');
+  const rnd = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => b.toString(16).padStart(2, '0')).join('');
+  oidCounter = (oidCounter + 1) % 0xffffff;
+  return ts + rnd + oidCounter.toString(16).padStart(6, '0');
+}
+// Day.wishlistDayId(forTripId:) 와 같은 규칙: SHA256("wishlist_<tripId>") 앞 12바이트 hex
+async function wishlistDayId(tripId) {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('wishlist_' + tripId)));
+  return Array.from(digest.slice(0, 12), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ---- 0. 설정 ----
+$('btnConfigure').onclick = async () => {
+  for (const id of ['apiToken', 'env', 'invite', 'memberId']) localStorage.setItem('spike.' + id, $(id).value);
+  const parsed = parseShareToken($('invite').value);
+  if (parsed.m) $('memberId').value = parsed.m; // 링크에 m이 있으면 항상 링크 값을 쓴다
+  if (!window.CloudKit) { log('cloudkit.js 아직 로드 안 됨'); return; }
+  CloudKit.configure({
+    containers: [{
+      containerIdentifier: CONTAINER_ID,
+      apiTokenAuth: {
+        apiToken: $('apiToken').value.trim(),
+        persist: false, // 저장된 세션을 복원하면 개인·공유 DB가 AUTHENTICATION_FAILED 나는지 확인용 (스파이크 가설). 매번 새로 로그인한다.
+        signInButton: { id: 'apple-sign-in-button', theme: 'black' },
+        signOutButton: { id: 'apple-sign-out-button', theme: 'black' }
+      },
+      environment: $('env').value
+    }]
+  });
+  state.container = CloudKit.getDefaultContainer();
+  state.db = state.container.sharedCloudDatabase;
+  log('설정 적용', { container: CONTAINER_ID, env: $('env').value, shareToken: parsed.token, memberId: $('memberId').value });
+  try {
+    const user = await state.container.setUpAuth();
+    if (user) onSignedIn(user); else waitSignIn();
+  } catch (e) { log('setUpAuth 실패', errInfo(e)); }
+};
+
+function waitSignIn() {
+  log('로그인 필요: 위 Apple 로그인 버튼을 누르세요');
+  state.container.whenUserSignsIn().then(onSignedIn).catch(e => log('로그인 실패', errInfo(e)));
+}
+function onSignedIn(user) {
+  state.user = user;
+  log('로그인됨 (userIdentity)', user);
+  ['btnAccept', 'btnZones', 'btnRead', 'btnDiag', 'btnSeat', 'btnSuggest'].forEach(id => $(id).disabled = false);
+  state.container.whenUserSignsOut().then(() => { state.user = null; log('로그아웃됨'); waitSignIn(); });
+}
+
+// ---- 1-a. 공유 수락 ----
+$('btnAccept').onclick = async () => {
+  const { token } = parseShareToken($('invite').value);
+  if (!token) { log('share 토큰 없음'); return; }
+  try {
+    const res = await state.container.acceptShares([{ value: token, shouldFetchRootRecord: true }]);
+    log('acceptShares 응답', res);
+    const r = (res.results || res._results || [])[0];
+    if (r && r.zoneID) { state.zoneID = r.zoneID; log('존 확정', state.zoneID); }
+    if (res.hasErrors) log('acceptShares 오류', res.errors);
+  } catch (e) {
+    log('acceptShares(객체 배열) 실패, 문자열로 재시도', errInfo(e));
+    try {
+      const res = await state.container.acceptShares(token);
+      log('acceptShares(문자열) 응답', res);
+      const r = (res.results || [])[0];
+      if (r && r.zoneID) state.zoneID = r.zoneID;
+    } catch (e2) { log('acceptShares 최종 실패', errInfo(e2)); }
+  }
+};
+
+// ---- 진단: 공유 DB만 막히는지, 개인 DB도 막히는지 ----
+$('btnDiag').onclick = async () => {
+  try { log('fetchCurrentUserIdentity', await state.container.fetchCurrentUserIdentity()); }
+  catch (e) { log('fetchCurrentUserIdentity 실패', errInfo(e)); }
+  try { const r = await state.container.privateCloudDatabase.fetchAllRecordZones(); log('개인 DB 존 (성공)', (r.zones || []).map(z => z.zoneID.zoneName)); }
+  catch (e) { log('개인 DB 존 실패', errInfo(e)); }
+  try { const r = await state.db.fetchAllRecordZones(); log('공유 DB 존 (성공)', (r.zones || []).map(z => z.zoneID.zoneName)); }
+  catch (e) { log('공유 DB 존 실패', errInfo(e)); }
+};
+
+// ---- 1-b. 공유 DB 존 ----
+$('btnZones').onclick = async () => {
+  try {
+    const res = await state.db.fetchAllRecordZones();
+    log('공유 DB 존', res.zones || res);
+    const crewZones = (res.zones || []).filter(z => (z.zoneID.zoneName || '').startsWith('Crew_'));
+    if (!state.zoneID && crewZones.length) { state.zoneID = crewZones[0].zoneID; log('첫 Crew_ 존을 사용', state.zoneID); }
+  } catch (e) { log('fetchAllRecordZones 실패', errInfo(e)); }
+};
+
+// ---- 1-c. 크루 존 전체 읽기 (변경분 조회: 쿼리 인덱스 없이 읽기) ----
+$('btnRead').onclick = async () => {
+  if (!state.zoneID) { log('존 없음: 먼저 공유 수락 또는 존 목록'); return; }
+  const all = []; let syncToken; let more = true; let guard = 0;
+  try {
+    while (more && guard++ < 50) {
+      // CloudKit JS 는 존 옵션 객체(또는 그 배열)를 바로 받는다. {zones:[…]}로 감싸면 기본 존으로 나간다.
+      const res = await state.db.fetchRecordZoneChanges([{ zoneID: zid(), syncToken }]);
+      const z = (res.zones || [])[0] || {};
+      all.push(...(z.records || []));
+      syncToken = z.syncToken; more = !!z.moreComing;
+      if (res.hasErrors) { log('fetchRecordZoneChanges 오류', res.errors); break; }
+    }
+  } catch (e) { log('fetchRecordZoneChanges 실패', errInfo(e)); return; }
+  state.records = all.filter(r => !r.deleted);
+  const byType = {};
+  for (const r of state.records) byType[r.recordType] = (byType[r.recordType] || 0) + 1;
+  log('레코드 수(타입별)', byType);
+  state.crew = state.records.find(r => r.recordType === 'Crew');
+  log('Crew', state.crew && { recordName: state.crew.recordName, name: f(state.crew, 'name') });
+  const trips = state.records.filter(r => r.recordType === 'Trip' && !f(r, 'isDeleted'));
+  $('trip').innerHTML = trips.map(t => `<option value="${t.recordName}">${esc(f(t, 'name') || t.recordName)}</option>`).join('');
+  fillTargets();
+  const sampleEvent = state.records.find(r => r.recordType === 'Event');
+  if (sampleEvent) log('앱이 만든 Event 예시 (필드 형식 비교용)', sampleEvent.fields);
+  const members = state.records.filter(r => r.recordType === 'Member')
+    .map(r => ({ id: r.recordName, name: f(r, 'name'), linkedUserId: f(r, 'linkedUserId'), userRecordName: f(r, 'userRecordName') }));
+  log('Member', members);
+};
+// 공유 DB 호출용 존 ID: 이름 + 소유자만 넘긴다
+function zid() { return { zoneName: state.zoneID.zoneName, ownerRecordName: state.zoneID.ownerRecordName }; }
+function f(r, key) { return r && r.fields && r.fields[key] ? r.fields[key].value : undefined; }
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+// ---- 2-a. 멤버 자리 연결 ----
+// 방장 기기의 reconcileCloudShareParticipants 는 Member.userRecordName 에 없는 참여자를 CKShare 에서 제거한다.
+// 그래서 웹 참여자도 초대받은 Member 레코드에 자기 userRecordName 을 남겨야 쫓겨나지 않는다.
+$('btnSeat').onclick = async () => {
+  const memberId = $('memberId').value.trim();
+  if (!state.zoneID || !memberId) { log('존 또는 멤버 ID 없음'); return; }
+  try {
+    const res = await state.db.fetchRecords([{ recordName: memberId, zoneID: zid() }], { zoneID: zid() });
+    const rec = (res.records || [])[0];
+    if (!rec) { log('Member 없음', res.errors); return; }
+    const existing = f(rec, 'linkedUserId');
+    const mine = 'web_' + state.user.userRecordName;
+    if (existing && existing !== mine) { log('이미 다른 사람이 연결한 자리 (앱의 seatTaken 과 같은 판정)', { existing }); return; }
+    const save = await state.db.saveRecords([{
+      recordType: 'Member', recordName: memberId, recordChangeTag: rec.recordChangeTag, zoneID: zid(),
+      fields: {
+        userRecordName: { value: state.user.userRecordName },
+        linkedUserId: { value: mine },
+        hasSentShareRequest: { value: 0, type: 'INT64' },
+        clientModifiedAt: { value: Date.now(), type: 'TIMESTAMP' }
+      }
+    }], { zoneID: zid() });
+    log('Member 저장 응답', save.hasErrors ? save.errors : save.records);
+  } catch (e) { log('Member 저장 실패', errInfo(e)); }
+};
+
+// ---- 넣을 곳: 보관함 또는 일자 ----
+// 앱 규칙(DayListViewController): 보관함은 누구나 .confirmed 로 바로 들어가고 시간은 그날 정오.
+// 일반 일자는 리더가 아니면 .pending(요청). 웹 사용자는 리더가 아니므로 일자에 넣으면 항상 pending.
+function tripDays(tripId) {
+  return state.records.filter(r => r.recordType === 'Day' && f(r, 'tripId') === tripId && !f(r, 'isDeleted'));
+}
+function fillTargets() {
+  const tripId = $('trip').value;
+  const days = tripDays(tripId).filter(d => f(d, 'isWishlist') !== 1).sort((a, b) => f(a, 'date') - f(b, 'date'));
+  $('target').innerHTML = '<option value="wishlist">보관함 (확정으로 들어감)</option>' + days.map((d, i) => {
+    const tz = f(d, 'timeZoneIdentifier') || 'UTC';
+    const label = new Intl.DateTimeFormat('ko-KR', { timeZone: tz, month: 'numeric', day: 'numeric', weekday: 'short' }).format(new Date(f(d, 'date')));
+    return `<option value="${d.recordName}">${i + 1}일차 ${esc(label)} (요청 = 보류로 들어감)</option>`;
+  }).join('');
+}
+$('trip').onchange = fillTargets;
+function ymdIn(ms, tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, year: 'numeric', month: 'numeric', day: 'numeric' })
+    .formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  return { y: +p.year, m: +p.month, d: +p.day };
+}
+function tzOffsetMs(ms, tz) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' })
+    .formatToParts(new Date(ms)).map(x => [x.type, x.value]));
+  return Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - ms;
+}
+// tz 기준 벽시계 시각 → UTC ms
+function zonedToUtc(y, m, d, hh, mm, tz) {
+  const guess = Date.UTC(y, m - 1, d, hh, mm);
+  let ms = guess - tzOffsetMs(guess, tz);
+  ms = guess - tzOffsetMs(ms, tz);
+  return ms;
+}
+
+// ---- 2-b. 일정 제안 ----
+// Event.toCKRecord 와 같은 키·형식. MarkerLocation 은 크루 존에 올리지 않는다(앱도 개인 타입으로 취급, 부모 없음).
+// 앱은 Event 의 marker* 필드로 MarkerLocation 을 스스로 만든다(Event.fromCKRecord 사이드카 자가 치유).
+$('btnSuggest').onclick = async () => {
+  if (!state.zoneID || !state.crew) { log('먼저 크루 존 읽기'); return; }
+  const tripId = $('trip').value; if (!tripId) { log('여행 선택 없음'); return; }
+  const crewId = state.crew.recordName;
+  const trip = state.records.find(r => r.recordName === tripId);
+  const target = $('target').value || 'wishlist';
+  const isWishlist = target === 'wishlist';
+  const wishDay = tripDays(tripId).find(r => f(r, 'isWishlist') === 1);
+  const day = isWishlist ? wishDay : state.records.find(r => r.recordName === target);
+  const dayId = day ? day.recordName : await wishlistDayId(tripId);
+  const tz = (day && f(day, 'timeZoneIdentifier')) || (trip && f(trip, 'startTimeZoneIdentifier')) || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const now = Date.now();
+  const base = ymdIn(day ? f(day, 'date') : now, tz);
+  const [hh, mm] = isWishlist ? [12, 0] : ($('pTime').value || '12:00').split(':').map(Number);
+  const eventDate = zonedToUtc(base.y, base.m, base.d, hh, mm, tz);
+  const status = isWishlist ? 'confirmed' : 'pending';
+  const eventId = newObjectId();
+  const markerId = newObjectId();
+  const placeId = $('pPlaceId').value.trim();
+  const fields = {
+    crewId: { value: crewId },
+    tripId: { value: tripId },
+    dayId: { value: dayId },
+    date: { value: eventDate, type: 'TIMESTAMP' },
+    timeZoneIdentifier: { value: tz },
+    note: { value: $('pNote').value },
+    amountLocalCurrency: { value: '0' },
+    transportationMode: { value: 'others' },
+    markerLocationId: { value: markerId },
+    markerTitle: { value: $('pTitle').value },
+    markerAddress: { value: $('pAddress').value },
+    markerLatitude: { value: parseFloat($('pLat').value), type: 'DOUBLE' },
+    markerLongitude: { value: parseFloat($('pLng').value), type: 'DOUBLE' },
+    isCustomLocation: { value: placeId ? 0 : 1, type: 'INT64' },
+    creatorId: { value: $('memberId').value.trim() || 'unknown' },
+    status: { value: status },
+    isItemized: { value: 0, type: 'INT64' },
+    isDeferredPayment: { value: 0, type: 'INT64' },
+    isPreTrip: { value: 0, type: 'INT64' },
+    isPrePaid: { value: 0, type: 'INT64' },
+    createdAt: { value: now, type: 'TIMESTAMP' },
+    isDeleted: { value: 0, type: 'INT64' },
+    clientModifiedAt: { value: now, type: 'TIMESTAMP' }
+  };
+  if (placeId) fields.markerPlaceId = { value: placeId };
+  const record = { recordType: 'Event', recordName: eventId, zoneID: zid(), parent: { recordName: crewId }, fields };
+  log('저장할 Event', { target: isWishlist ? '보관함' : '일자', status, dayId, dayFound: !!day, localTime: `${base.y}-${base.m}-${base.d} ${hh}:${String(mm).padStart(2, '0')} ${tz}`, record });
+  try {
+    const res = await state.db.saveRecords([record], { zoneID: zid() });
+    log('Event 저장 응답', res.hasErrors ? res.errors : res.records);
+  } catch (e) { log('Event 저장 실패', errInfo(e)); }
+};
+</script>
+</body>
+</html>
