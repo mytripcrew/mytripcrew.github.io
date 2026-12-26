@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TripCrew — 함께 짜는 여행 지도 · 일정 · 정산</title>
-  <meta property="og:title" content="TripCrew — 함께 짜는 여행 지도 · 일정 · 정산" />
-  <meta property="og:description" content="친구·가족과 실시간으로 여행 일정을 계획하고, N빵 정산과 나만의 맛집 지도를 한 곳에서 관리하세요." />
+  <title>TripCrew</title>
+  <meta name="description" content="여행 일정·환전·정산 | Trip Planner &amp; Split | 旅行計画・旅のしおり・割り勘" />
+  <meta property="og:title" content="TripCrew" />
+  <meta property="og:description" content="여행 일정·환전·정산 | Trip Planner &amp; Split | 旅行計画・旅のしおり・割り勘" />
+  <meta property="og:image" content="https://mytripcrew.github.io/img/icon.png" />
+  <link rel="icon" href="/img/icon.png" />
   <style>
     :root {
       color-scheme: light dark;
@@ -13,8 +16,11 @@
       --card: #ffffff;
       --text: #111827;
       --sub: #6b7280;
-      --accent: #007aff;
+      --accent: #0066cc;
+      --accent-fill: #0066cc;
       --border: rgba(0, 0, 0, 0.08);
+      --pill-bg: rgba(0, 0, 0, 0.06);
+      --box-bg: rgba(0, 122, 255, 0.07);
     }
     @media (prefers-color-scheme: dark) {
       :root {
@@ -22,87 +28,422 @@
         --card: #1c1e24;
         --text: #f3f4f6;
         --sub: #9ca3af;
-        --accent: #0a84ff;
+        --accent: #409cff;
+        --accent-fill: #0066cc;
         --border: rgba(255, 255, 255, 0.1);
+        --pill-bg: rgba(255, 255, 255, 0.1);
+        --box-bg: rgba(10, 132, 255, 0.14);
       }
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
+      padding: 24px 16px 48px;
       background: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+      line-height: 1.65;
     }
-    .card {
-      width: 100%;
-      max-width: 440px;
+    .wrap {
+      max-width: 740px;
+      margin: 0 auto;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 36px 28px;
-      text-align: center;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.08);
+      border-radius: 20px;
+      padding: 28px 24px 32px;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.06);
     }
-    .badge {
-      display: inline-flex;
+    .topbar {
+      display: flex;
       align-items: center;
-      justify-content: center;
-      width: 64px;
-      height: 64px;
-      border-radius: 18px;
-      background: linear-gradient(135deg, #ff7b4c, #ea4a25);
-      color: #fff;
-      font-size: 30px;
-      margin-bottom: 18px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
     }
-    h1 { margin: 0 0 10px; font-size: 24px; font-weight: 800; letter-spacing: -0.4px; }
-    p { margin: 0 0 24px; font-size: 14.5px; line-height: 1.6; color: var(--sub); }
+    .brand { font-size: 14px; font-weight: 700; color: var(--sub); text-decoration: none; }
+    .langs { display: inline-flex; gap: 6px; }
+    .lang-btn {
+      border: 0;
+      background: var(--pill-bg);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .lang-btn.active { background: var(--accent-fill); color: #fff; }
+    h2 { font-size: 17px; margin: 26px 0 8px; }
+    p { margin: 0 0 12px; font-size: 14.5px; }
+    ul { margin: 0 0 12px; padding-left: 20px; font-size: 14.5px; }
+    li { margin-bottom: 8px; }
+    a { color: var(--accent); text-decoration: none; }
+    .footer-links {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      font-size: 13.5px;
+      color: var(--sub);
+    }
+    .section[hidden] { display: none; }
+      h1 { margin: 0 0 14px; font-size: clamp(25px, 6.4vw, 34px); line-height: 1.25; letter-spacing: -0.5px; }
+    h3 { font-size: 15px; margin: 0 0 6px; }
+    :lang(ko) { word-break: keep-all; }
+    .section:lang(ja) { font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif; line-break: strict; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--text); font-size: 16px; }
+    .brand img { width: 36px; height: 36px; border-radius: 9px; display: block; }
+    .badge { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--accent); }
+    .join { margin: 22px 0 28px; }
     .btn {
       display: block;
       width: 100%;
+      max-width: 340px;
       padding: 14px 18px;
       border-radius: 14px;
-      background: var(--accent);
+      background: var(--accent-fill);
       color: #fff;
-      font-size: 15.5px;
+      font-size: 16px;
       font-weight: 700;
-      text-decoration: none;
-      margin-bottom: 10px;
+      text-align: center;
     }
-    .links {
-      margin-top: 20px;
-      padding-top: 18px;
-      border-top: 1px solid var(--border);
+    .btn[aria-disabled="true"] { background: var(--pill-bg); color: var(--sub); cursor: default; }
+    .join p { margin: 10px 0 0; font-size: 13.5px; color: var(--sub); }
+    .shots {
       display: flex;
-      justify-content: center;
-      gap: 18px;
-      font-size: 13.5px;
+      gap: 12px;
+      margin: 0 -24px;
+      padding: 0 24px 10px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scroll-padding: 0 24px;
     }
-    .links a { color: var(--accent); text-decoration: none; font-weight: 600; }
+    .shots img {
+      flex: none;
+      width: 220px;
+      height: auto;
+      aspect-ratio: 640 / 1390;
+      border-radius: 16px;
+      background: var(--pill-bg);
+      scroll-snap-align: start;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 8px 28px; }
+    .grid li { margin-bottom: 4px; }
+    dl { margin: 0; font-size: 14.5px; }
+    dt { font-weight: 700; }
+    dd { margin: 0 0 12px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    [hidden] { display: none !important; }
   </style>
 </head>
 <body>
-  <main class="card">
-    <div class="badge" aria-hidden="true">🗺️</div>
-    <h1>TripCrew</h1>
-    <p>함께 짜는 여행 지도 · 일정 · N빵 정산 · 나만의 장소 아카이브.<br />Group Travel Map, Itinerary &amp; Expense Split for iOS.</p>
-    <a id="openBtn" class="btn" href="tripcrew://open">TripCrew 앱 열기</a>
-    <nav class="links">
-      <a href="/support">Support</a>
-      <a href="/privacy">Privacy Policy</a>
-    </nav>
+  <main class="wrap">
+    <div class="topbar">
+      <a class="brand" href="/"><img src="/img/icon.png" width="36" height="36" alt="" />TripCrew</a>
+      <div class="langs" role="group" aria-label="Language">
+        <button class="lang-btn" data-lang="ko" lang="ko" type="button">한국어</button>
+        <button class="lang-btn" data-lang="en" lang="en" type="button">English</button>
+        <button class="lang-btn" data-lang="ja" lang="ja" type="button">日本語</button>
+      </div>
+    </div>
+
+    <article id="lang-ko" class="section" lang="ko">
+      <p class="badge">TestFlight 베타</p>
+      <h1>총무 혼자 써도 끝나는<br />여행 일정 · 정산</h1>
+      <p>단톡방에 흩어진 장소, 헷갈리는 환전 환율, 선불·후불이 섞인 여행 정산까지.</p>
+      <p>TripCrew는 총무 혼자 써도 일정부터 환전, 정산, PDF 여행책자까지 끝나는 여행 앱입니다. 별도 회원가입 없이 iCloud로 바로 시작하세요.</p>
+
+      <div class="join">
+        <a class="btn" data-join="TestFlight로 참여하기" aria-disabled="true">곧 열려요</a>
+        <p class="note-soon">베타를 준비하고 있어요. 열리면 이 단추로 참여할 수 있어요.</p>
+        <p class="note-open" hidden>무료예요. Apple의 TestFlight 앱을 먼저 설치한 뒤, iPhone이나 iPad에서 눌러 주세요.</p>
+      </div>
+
+      <div class="shots" role="group" tabindex="0" aria-label="앱 스크린샷">
+        <img src="/img/ko-1.jpg" width="640" height="1390" loading="lazy" alt="총무 혼자 써도 끝나는 여행 일정 · 정산" />
+        <img src="/img/ko-2.jpg" width="640" height="1390" loading="lazy" alt="환전부터 선불·후불까지 복잡한 해외 정산 끝" />
+        <img src="/img/ko-3.jpg" width="640" height="1390" loading="lazy" alt="단톡방에 바로 공유하는 PDF 여행책자 · 결산 카드" />
+        <img src="/img/ko-4.jpg" width="640" height="1390" loading="lazy" alt="아이폰 크루와 함께 고치고 갈 곳은 투표로" />
+        <img src="/img/ko-5.jpg" width="640" height="1390" loading="lazy" alt="여행 끝나도 계속 쓰는 1·2차 모임 간편 정산" />
+        <img src="/img/ko-6.jpg" width="640" height="1390" loading="lazy" alt="협찬 리뷰 없는 나만의 별점 지도, 내 장소" />
+      </div>
+
+      <h2>이런 걸 할 수 있어요</h2>
+      <div class="grid">
+        <section>
+          <h3>일정과 동선</h3>
+          <ul>
+            <li>지도 위에서 날짜별 동선을 짜요</li>
+            <li>Apple 지도와 Google에서 장소를 찾아요</li>
+            <li>짜 둔 일정은 인터넷이 없어도 볼 수 있어요</li>
+          </ul>
+        </section>
+        <section>
+          <h3>환전과 정산</h3>
+          <ul>
+            <li>여러 번 환전해도 평균 환율을 자동으로 계산해요</li>
+            <li>선불과 후불, 여러 통화를 한 번에 정산해요</li>
+            <li>여행이 아닌 모임은 간편 정산으로 1차, 2차를 나눠요</li>
+          </ul>
+        </section>
+        <section>
+          <h3>함께</h3>
+          <ul>
+            <li>크루를 초대해 함께 고쳐요</li>
+            <li>갈 곳이 겹치면 투표로 정해요</li>
+            <li>준비물은 체크리스트로 함께 챙겨요</li>
+            <li>크루 초대는 iPhone · iPad끼리 돼요</li>
+          </ul>
+        </section>
+        <section>
+          <h3>남기기</h3>
+          <ul>
+            <li>PDF 여행책자와 지출 리포트를 만들어요</li>
+            <li>결산 카드와 동선 카드를 공유해요</li>
+            <li>다녀온 곳에 별점과 리뷰를 남겨 나만의 지도를 만들어요</li>
+          </ul>
+        </section>
+      </div>
+
+      <h2>참여하기 전에 알아 두세요</h2>
+      <dl>
+        <dt>iPhone · iPad</dt>
+        <dd>iOS 18.6 · iPadOS 18.6 이상에서 돼요.</dd>
+        <dt>iCloud 로그인</dt>
+        <dd>기기가 iCloud에 로그인되어 있어야 앱을 쓸 수 있어요. 크루를 초대하려면 앱의 <strong>설정 → iCloud 동기화</strong>도 켜 주세요. 처음에는 꺼져 있어요. 초대받는 사람도 이 베타를 설치해야 해요.</dd>
+        <dt>무료 한도</dt>
+        <dd>내가 만드는 크루와 여행은 1개씩, 크루 멤버는 4명까지, Google 검색은 월 20회예요. 구독 화면은 보이지만 베타에서는 아직 구독할 수 없어요.</dd>
+        <dt>광고</dt>
+        <dd>배너 광고가 나와요. PDF 내보내기와 내 장소 공유는 광고를 본 뒤에 할 수 있어요. 광고가 준비되지 않았을 때는 광고 없이 바로 돼요.</dd>
+        <dt>데이터</dt>
+        <dd>베타에서 넣은 여행과 지출은 연습용이 아니라 실제 데이터로 남아요. 지우려면 앱의 <strong>설정 → 모든 데이터 지우기</strong>를 쓰세요. 중요한 기록은 다른 곳에도 남겨 두세요.</dd>
+      </dl>
+
+      <h2>의견을 보내 주세요</h2>
+      <p>혼자 만드는 앱이고 아직 베타라 고칠 곳이 있어요. TestFlight 앱의 TripCrew 화면에서 의견을 보내 주세요. 앱에서 스크린샷을 찍어 바로 보낼 수도 있어요.</p>
+
+      <div class="footer-links">
+        <a href="/support?lang=ko">고객 지원</a>
+        <a href="/privacy?lang=ko">개인정보 처리방침</a>
+        <a class="open-app" href="/open" hidden>앱 열기</a>
+      </div>
+    </article>
+
+    <article id="lang-en" class="section" lang="en" hidden>
+      <p class="badge">TestFlight Beta</p>
+      <h1>Plan on the Map.<br />Split Every Currency.</h1>
+      <p>Places scattered across group chats, confusing exchange rates, and expenses paid by different people.</p>
+      <p>TripCrew brings your itinerary, currency exchange, group settlement, and PDF travel book into one app, even if you're the only one planning. No separate sign-up: just start with iCloud.</p>
+
+      <div class="join">
+        <a class="btn" data-join="Join on TestFlight" aria-disabled="true">Coming Soon</a>
+        <p class="note-soon">The beta isn't open yet. You'll be able to join here once it opens.</p>
+        <p class="note-open" hidden>It's free. Install Apple's TestFlight app first, then tap this button on your iPhone or iPad.</p>
+      </div>
+
+      <div class="shots" role="group" tabindex="0" aria-label="App screenshots">
+        <img src="/img/en-1.jpg" width="640" height="1390" loading="lazy" alt="Plan on the Map. Split Every Currency." />
+        <img src="/img/en-2.jpg" width="640" height="1390" loading="lazy" alt="Know Your Real Exchange Rate. Split the Trip Fairly." />
+        <img src="/img/en-3.jpg" width="640" height="1390" loading="lazy" alt="Shareable PDF Travel Books &amp; Trip Cards" />
+        <img src="/img/en-4.jpg" width="640" height="1390" loading="lazy" alt="Plan Together over iCloud. Vote on Where to Go." />
+        <img src="/img/en-5.jpg" width="640" height="1390" loading="lazy" alt="Quick Bill Split for Everyday Hangouts" />
+        <img src="/img/en-6.jpg" width="640" height="1390" loading="lazy" alt="Skip the Sponsored Reviews. Keep Your Own Rated Map." />
+      </div>
+
+      <h2>What you can do</h2>
+      <div class="grid">
+        <section>
+          <h3>Plan</h3>
+          <ul>
+            <li>Build each day's route on the map</li>
+            <li>Find places with Apple Maps and Google</li>
+            <li>View your saved plans without an internet connection</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Exchange &amp; Split</h3>
+          <ul>
+            <li>Get your average rate automatically, however many times you exchange</li>
+            <li>Settle prepaid and postpaid expenses in multiple currencies</li>
+            <li>Use Quick Split for everyday get-togethers</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Together</h3>
+          <ul>
+            <li>Invite your crew and edit together</li>
+            <li>Vote when you can't decide where to go</li>
+            <li>Pack with a shared checklist</li>
+            <li>Crew invites work between iPhone and iPad users</li>
+          </ul>
+        </section>
+        <section>
+          <h3>Keep</h3>
+          <ul>
+            <li>Create PDF travel books and spending reports</li>
+            <li>Share summary and route cards</li>
+            <li>Rate and review places you've been to build your own private map</li>
+          </ul>
+        </section>
+      </div>
+
+      <h2>Before you join</h2>
+      <dl>
+        <dt>iPhone and iPad</dt>
+        <dd>Requires iOS 18.6 or later, or iPadOS 18.6 or later.</dd>
+        <dt>iCloud</dt>
+        <dd>You need to be signed in to iCloud to use the app. To invite people to your crew, also turn on <strong>Settings → iCloud Sync</strong> in TripCrew. It's off by default. Anyone you invite needs to install the beta, too.</dd>
+        <dt>Free limits</dt>
+        <dd>You can create one crew and one trip, with up to 4 members per crew and 20 Google place searches a month. You'll see a subscription screen, but you can't subscribe during the beta.</dd>
+        <dt>Ads</dt>
+        <dd>The app shows banner ads. Exporting a PDF or sharing My Places starts after a short ad. If no ad is available, they open without one.</dd>
+        <dt>Your data</dt>
+        <dd>The beta isn't a demo: the trips and expenses you add are saved as real data. To delete everything, use <strong>Settings → Erase All Data</strong> in TripCrew. Keep a copy of anything important somewhere else.</dd>
+      </dl>
+
+      <h2>Send feedback</h2>
+      <p>TripCrew is made by one person, and it's still in beta, so expect some rough edges. You can send feedback from TripCrew's page in the TestFlight app, or take a screenshot in TripCrew and send it from there.</p>
+
+      <div class="footer-links">
+        <a href="/support?lang=en">Support</a>
+        <a href="/privacy?lang=en">Privacy Policy</a>
+        <a class="open-app" href="/open" hidden>Open the App</a>
+      </div>
+    </article>
+
+    <article id="lang-ja" class="section" lang="ja" hidden>
+      <p class="badge">TestFlightベータ版</p>
+      <h1>地図で組む旅行計画<br />しおりも精算もこれ一つ</h1>
+      <p>グループチャットに散らばった行きたい場所、ややこしい両替レート、立替が混ざった精算。</p>
+      <p>TripCrewは、幹事ひとりでも旅行計画から両替、精算、旅のしおりPDFまで完結できる旅行アプリです。会員登録は不要、iCloudですぐに始められます。</p>
+
+      <div class="join">
+        <a class="btn" data-join="TestFlightで参加する" aria-disabled="true">まもなく公開</a>
+        <p class="note-soon">ただいまベータ版を準備中です。公開後は、このボタンから参加できます。</p>
+        <p class="note-open" hidden>無料で参加できます。先にAppleのTestFlightアプリをインストールしてから、iPhoneまたはiPadでこのボタンをタップしてください。</p>
+      </div>
+
+      <div class="shots" role="group" tabindex="0" aria-label="アプリのスクリーンショット">
+        <img src="/img/ja-1.jpg" width="640" height="1390" loading="lazy" alt="地図で組む旅行計画 しおりも精算もこれ一つ" />
+        <img src="/img/ja-2.jpg" width="640" height="1390" loading="lazy" alt="両替レートも立替精算も自動でスッキリ割り勘" />
+        <img src="/img/ja-3.jpg" width="640" height="1390" loading="lazy" alt="そのまま配れる旅のしおりPDF＆まとめカード" />
+        <img src="/img/ja-4.jpg" width="640" height="1390" loading="lazy" alt="iPhoneの仲間と共同編集 行きたい場所はみんなで投票" />
+        <img src="/img/ja-5.jpg" width="640" height="1390" loading="lazy" alt="普段の飲み会にも使える 1次会・2次会かんたん割り勘" />
+        <img src="/img/ja-6.jpg" width="640" height="1390" loading="lazy" alt="広告レビューに頼らない自分だけの評価マップ、マイスポット" />
+      </div>
+
+      <h2>できること</h2>
+      <div class="grid">
+        <section>
+          <h3>計画</h3>
+          <ul>
+            <li>地図の上で日ごとのルートを組み立て</li>
+            <li>AppleマップとGoogleで場所を検索</li>
+            <li>作成した予定はオフラインでも確認可能</li>
+          </ul>
+        </section>
+        <section>
+          <h3>両替と精算</h3>
+          <ul>
+            <li>何度両替しても平均レートを自動計算</li>
+            <li>前払いも後払いも、複数通貨もまとめて精算</li>
+            <li>普段の飲み会は、かんたん精算で1次会・2次会を分けて計算</li>
+          </ul>
+        </section>
+        <section>
+          <h3>みんなで</h3>
+          <ul>
+            <li>クルーを招待して共同編集</li>
+            <li>行き先に迷ったら投票で決定</li>
+            <li>持ち物はチェックリストでみんなと確認</li>
+            <li>クルーの招待はiPhone・iPadユーザー同士で利用可能</li>
+          </ul>
+        </section>
+        <section>
+          <h3>残す</h3>
+          <ul>
+            <li>旅のしおりPDFと支出レポートを作成</li>
+            <li>まとめカードとルートカードを共有</li>
+            <li>訪れた場所に評価とレビューを残して、自分だけの地図に</li>
+          </ul>
+        </section>
+      </div>
+
+      <h2>参加する前にご確認ください</h2>
+      <dl>
+        <dt>iPhone・iPad</dt>
+        <dd>iOS 18.6・iPadOS 18.6以降が必要です。</dd>
+        <dt>iCloud</dt>
+        <dd>アプリを使うには、デバイスでiCloudにサインインしている必要があります。クルーを招待する場合は、アプリの<strong>設定 → iCloud同期</strong>もオンにしてください。初期設定ではオフになっています。招待される方も、このベータ版のインストールが必要です。</dd>
+        <dt>無料で使える範囲</dt>
+        <dd>作成できるクルーと旅行は1つずつ、クルーのメンバーは4人まで、Google検索は月20回までです。サブスクリプションの画面は表示されますが、ベータ版ではまだ登録できません。</dd>
+        <dt>広告</dt>
+        <dd>バナー広告が表示されます。PDFの書き出しとマイスポットの共有には広告の視聴が必要です。視聴できる広告がないときは、広告なしで利用できます。</dd>
+        <dt>データ</dt>
+        <dd>ベータ版で入力した旅行や支出も、実際のデータとしてそのまま残ります。消去するには、アプリの<strong>設定 → すべてのデータを消去</strong>をお使いください。大切な記録は、別の場所にも控えておいてください。</dd>
+      </dl>
+
+      <h2>ご意見をお寄せください</h2>
+      <p>TripCrewは個人で開発しているアプリです。ベータ版のため、不具合が残っている可能性があります。ご意見は、TestFlightアプリのTripCrewのページから送れます。アプリの画面のスクリーンショットを撮って、そのまま送ることもできます。</p>
+
+      <div class="footer-links">
+        <a href="/support?lang=ja">サポート</a>
+        <a href="/privacy?lang=ja">プライバシーポリシー</a>
+        <a class="open-app" href="/open" hidden>アプリを開く</a>
+      </div>
+    </article>
   </main>
+
   <script>
+    // TestFlight 공개 링크. 비어 있으면 단추가 꺼진 모양으로 보인다. 여는 날 여기 한 곳만 채운다.
+    // 예: "https://testflight.apple.com/join/XXXXXXXX"
+    var TESTFLIGHT_URL = "https://testflight.apple.com/join/cYyc4Tnc";
+
     (function () {
-      var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-      if (!isIOS) {
-        document.getElementById("openBtn").style.display = "none";
+      var supported = ["ko", "en", "ja"];
+      function setLang(code) {
+        if (supported.indexOf(code) === -1) code = "en";
+        supported.forEach(function (l) {
+          document.getElementById("lang-" + l).hidden = (l !== code);
+        });
+        document.querySelectorAll(".lang-btn").forEach(function (btn) {
+          var on = btn.getAttribute("data-lang") === code;
+          btn.classList.toggle("active", on);
+          btn.setAttribute("aria-pressed", String(on));
+        });
+        document.documentElement.lang = code;
       }
+
+      document.querySelectorAll(".lang-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var code = btn.getAttribute("data-lang");
+          setLang(code);
+          history.replaceState(null, "", "?lang=" + code);
+        });
+      });
+
+      if (TESTFLIGHT_URL) {
+        document.querySelectorAll(".btn").forEach(function (btn) {
+          btn.href = TESTFLIGHT_URL;
+          btn.textContent = btn.getAttribute("data-join");
+          btn.removeAttribute("aria-disabled");
+        });
+        document.querySelectorAll(".note-soon").forEach(function (el) { el.hidden = true; });
+        document.querySelectorAll(".note-open").forEach(function (el) { el.hidden = false; });
+      }
+
+      var isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      if (isIOS) {
+        document.querySelectorAll(".open-app").forEach(function (el) { el.hidden = false; });
+      }
+
+      var paramLang = new URLSearchParams(window.location.search).get("lang");
+      var navLang = (navigator.language || "en").toLowerCase().slice(0, 2);
+      setLang(paramLang || navLang);
     })();
   </script>
 </body>

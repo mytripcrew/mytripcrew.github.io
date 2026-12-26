@@ -85,6 +85,18 @@
       font-weight: 700;
       text-decoration: none;
     }
+    .install {
+      display: block;
+      width: 100%;
+      margin-top: 12px;
+      padding: 14px 18px;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      color: var(--accent);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+    }
     .hint {
       margin-top: 16px;
       font-size: 12.5px;
@@ -98,7 +110,9 @@
     <h1 id="title">TripCrew 여행 크루 초대장</h1>
     <p id="desc">아래 버튼을 눌러 TripCrew 앱에서 초대를 수락하고 여행 일정·지도·정산을 함께 시작하세요.</p>
     <a id="openBtn" class="btn" href="tripcrew://open">TripCrew 앱에서 초대 열기</a>
-    <p id="hint" class="hint">앱이 설치되어 있지 않다면 App Store에서 'TripCrew'를 먼저 설치해 주세요. 카카오톡 등 인앱 브라우저에서는 우측 상단(···)에서 Safari로 열면 바로 연결됩니다.</p>
+    <!-- 베타 동안만: TestFlight로 안내한다. 정식 출시하면 App Store 주소와 글로 바꾼다. -->
+    <a id="installBtn" class="install" href="https://testflight.apple.com/join/cYyc4Tnc">앱이 없다면 TestFlight에서 설치</a>
+    <p id="hint" class="hint">설치한 뒤 받은 초대 링크를 다시 눌러 주세요. 카카오톡 등 인앱 브라우저에서는 우측 상단(···)에서 Safari로 열면 바로 연결됩니다.</p>
   </main>
 
   <script>
@@ -128,12 +142,14 @@
         document.getElementById("title").textContent = "TripCrew 旅行クルーへの招待";
         document.getElementById("desc").textContent = "下のボタンをタップしてTripCrewアプリで招待を受け取り、旅行プランや割り勘を一緒に始めましょう。";
         document.getElementById("openBtn").textContent = "TripCrewアプリで招待を開く";
-        document.getElementById("hint").textContent = "アプリが未インストールの場合はApp Storeから「TripCrew」をインストールしてください。アプリ内ブラウザで開けない場合はSafariで開いてください。";
+        document.getElementById("installBtn").textContent = "アプリがない場合はTestFlightでインストール";
+        document.getElementById("hint").textContent = "インストール後、届いた招待リンクをもう一度タップしてください。アプリ内ブラウザで開けない場合はSafariで開いてください。";
       } else if (!lang.startsWith("ko")) {
         document.getElementById("title").textContent = "TripCrew Crew Invitation";
         document.getElementById("desc").textContent = "Tap the button below to accept the invitation in TripCrew and plan your trip together.";
         document.getElementById("openBtn").textContent = "Open Invitation in TripCrew";
-        document.getElementById("hint").textContent = "Install TripCrew from the App Store if you haven't yet. In an in-app browser, choose 'Open in Safari' if the button doesn't launch the app.";
+        document.getElementById("installBtn").textContent = "Don't have the app? Get it on TestFlight";
+        document.getElementById("hint").textContent = "After installing, tap the invitation link you received again. In an in-app browser, choose 'Open in Safari' if the button doesn't launch the app.";
       }
 
       var btn = document.getElementById("openBtn");
