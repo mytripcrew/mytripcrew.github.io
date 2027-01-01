@@ -112,7 +112,7 @@
         <li><strong>위치(앱 사용 중)</strong>: 지도에 내 위치를 표시하고 장소까지의 거리를 확인합니다. 허용하지 않아도 앱을 쓸 수 있습니다</li>
         <li><strong>장소 검색</strong>: 입력한 검색어와 검색하는 지도 영역을 Apple 지도 또는 Google(Google 정밀 검색을 쓸 때)에 보냅니다. Google 검색을 쓰면 Google이 검색 제공과 분석을 위해 기기 식별자, 위치, 검색 기록을 처리할 수 있습니다</li>
         <li><strong>구독</strong>: 결제는 Apple이 처리하며, 앱은 구독이 유효한지만 확인합니다. 카드 정보는 받지 않습니다</li>
-        <li><strong>사용 통계</strong>: 기능을 쓴 횟수와 처음 쓴 날, 앱을 연 날과 그날이 여행 전 · 중 · 뒤 가운데 언제였는지, 여행 · 크루 수, 여행에 넣은 장소 수, 외부 장소 가져오기로 찾고 담은 장소 수, 구독 종류, 앱 버전, 언어 · 지역 설정, 기기 종류를 앱의 iCloud 공용 저장소(Apple 운영)에 보냅니다. 여행 · 장소 · 금액 같은 내용은 담지 않습니다. iCloud 사용자 식별자와 함께 저장되지만 개발자는 그것으로 누구인지 알 수 없습니다. 설정에서 끌 수 있고, 끄면 보낸 통계도 지웁니다</li>
+        <li><strong>사용 통계(선택)</strong>: 동의한 경우에만 보내며, 앱을 개선하는 데 씁니다. 여행 내용이 아닌 단순 횟수를 수집합니다. 언제든 설정에서 끌 수 있고, 끄면 보낸 통계도 지웁니다.<br>수집하는 것은 기능을 쓴 횟수와 처음 쓴 날, 앱을 연 날(여행 전 · 중 · 뒤 구분), 여행 · 크루 · 장소 수와 크루 인원입니다. 구독 종류, 앱 버전, 언어 · 지역 설정, 기기 종류도 함께 보냅니다. 앱의 iCloud 공용 저장소(Apple 운영)에 iCloud 사용자 식별자와 함께 저장되지만, 개발자는 그것으로 누구인지 알 수 없습니다</li>
     <li><strong>광고 식별자(선택)</strong>: 추적을 허용한 경우에만 맞춤 광고에 사용합니다</li>
       </ul>
 
@@ -130,7 +130,7 @@
 
       <h2>4. 데이터 삭제</h2>
       <p>앱의 <strong>설정 → 모든 데이터 지우기</strong>에서 이 기기와 iCloud에 있는 내 TripCrew 데이터를 지울 수 있습니다. 보낸 사용 통계도 함께 지웁니다. 지운 데이터는 되돌릴 수 없습니다.</p>
-  <p>앱을 계속 쓰면 사용 통계는 새로 셉니다. 보내지 않으려면 <strong>설정 → 사용 통계 보내기</strong>를 끄세요.</p>
+  <p>사용 통계에 동의해 두었으면 앱을 계속 쓸 때 통계를 새로 셉니다. 보내지 않으려면 <strong>설정 → 사용 통계 보내기</strong>를 끄세요.</p>
       <p>내가 만든 크루는 크루원의 기기에서도 사라집니다. 초대받아 참여한 크루에서는 나가기만 하며, 그 크루에 이미 적은 내용은 크루에 남습니다.</p>
 
       <h2>5. 문의</h2>
@@ -150,7 +150,7 @@
         <li><strong>Location (While Using)</strong>: Used to show your position on the map and check distances to places. You can use the App without allowing it.</li>
         <li><strong>Place Search</strong>: Your search text and the map area being searched are sent to Apple Maps, or to Google when you use Google search. When you use Google search, Google may process a device identifier, location, and search history to provide and analyze the service.</li>
         <li><strong>Subscriptions</strong>: Apple processes payments. The App only checks whether your subscription is active and never receives card details.</li>
-        <li><strong>Usage Statistics</strong>: How often you use each feature and the day you first used it, the days you opened the App and whether they fell before, during, or after a trip, your number of trips and crews, how many places are in your trips, how many places Import Places found and added, subscription type, app version, language and region settings, and device type are sent to the App’s shared iCloud storage, which Apple operates. Your trips, places, amounts, and other content are never included. The statistics are stored with your iCloud user identifier, but the developer cannot tell who you are from it. You can turn this off in Settings, which also deletes the statistics already sent.</li>
+        <li><strong>Usage Statistics (Optional)</strong>: Sent only if you agree, and used to improve the App. We collect simple counts, not what’s in your trips. You can turn them off in Settings at any time, which also deletes what was already sent.<br>What we collect: how often each feature is used and when it was first used, the days the App is opened (before, during, or after a trip), the number of trips, crews, and places, and crew size. Subscription type, app version, language and region settings, and device type are sent along with them. The statistics are stored with your iCloud user identifier in the App’s shared iCloud storage, which Apple operates, but the developer cannot tell who you are from it.</li>
     <li><strong>Advertising Identifier (Optional)</strong>: Used for personalized ads only if you allow tracking.</li>
       </ul>
 
@@ -168,7 +168,7 @@
 
       <h2>4. Deleting Your Data</h2>
       <p>You can erase your TripCrew data on this device and in iCloud from <strong>Settings → Erase All Data</strong> in the App. This also deletes the usage statistics already sent. Erased data cannot be restored.</p>
-  <p>If you keep using the App, usage statistics start again from zero. To stop sending them, turn off <strong>Settings → Share Usage Statistics</strong>.</p>
+  <p>If you have agreed to share usage statistics and keep using the App, they start again from zero. To stop sending them, turn off <strong>Settings → Share Usage Statistics</strong>.</p>
       <p>Crews you created also disappear from crew members’ devices. You only leave crews you were invited to, and content you already added to those crews stays in them.</p>
 
       <h2>5. Contact</h2>
@@ -188,7 +188,7 @@
         <li><strong>位置情報（使用中のみ）</strong>: 地図上に現在地を表示し、場所までの距離を確認します。許可しなくても本アプリを利用できます</li>
         <li><strong>場所の検索</strong>: 入力した検索語と検索する地図の範囲を、Apple マップ、または Google（Google 検索を使う場合）に送信します。Google 検索を使うと、Google が検索の提供と分析のために端末識別子、位置情報、検索履歴を処理することがあります</li>
         <li><strong>サブスクリプション</strong>: 決済は Apple が処理し、本アプリは登録が有効かどうかのみを確認します。カード情報は受け取りません</li>
-        <li><strong>利用統計</strong>: 機能を使った回数と初めて使った日、本アプリを開いた日とその日が旅行の前・最中・後のいずれか、旅行・クルーの数、旅行に入れた場所の数、「場所を取り込む」で見つけた数と追加した数、サブスクリプションの種類、アプリのバージョン、言語・地域の設定、端末の種類を、本アプリの iCloud 共用ストレージ（Apple が運営）に送信します。旅行・場所・金額などの内容は含みません。iCloud ユーザー識別子とともに保存されますが、開発者がそれによって個人を特定することはできません。設定でオフにでき、オフにすると送信済みの統計も削除します</li>
+        <li><strong>利用統計（任意）</strong>: 同意いただいた場合にのみ送信し、本アプリの改善に使用します。旅行の内容ではなく、単純な回数を収集します。設定でいつでもオフにでき、オフにすると送信済みの統計も削除します。<br>収集するのは、機能を使った回数と初めて使った日、本アプリを開いた日（旅行の前・最中・後の区分）、旅行・クルー・場所の数とクルーの人数です。サブスクリプションの種類、アプリのバージョン、言語・地域の設定、端末の種類もあわせて送信します。本アプリの iCloud 共用ストレージ（Apple が運営）に iCloud ユーザー識別子とともに保存されますが、開発者がそれによって個人を特定することはできません</li>
     <li><strong>広告識別子（任意）</strong>: トラッキングを許可した場合にのみ、パーソナライズ広告に使用します</li>
       </ul>
 
@@ -206,7 +206,7 @@
 
       <h2>4. データの削除</h2>
       <p>本アプリの<strong>設定 → すべてのデータを消去</strong>から、この端末と iCloud にあるご自身の TripCrew データを消去できます。送信済みの利用統計も削除します。消去したデータは元に戻せません。</p>
-  <p>本アプリを使い続けると、利用統計は新たに集計されます。送信しない場合は、<strong>設定 → 利用統計を送信</strong>をオフにしてください。</p>
+  <p>利用統計に同意している場合、本アプリを使い続けると統計は新たに集計されます。送信しない場合は、<strong>設定 → 利用統計を送信</strong>をオフにしてください。</p>
       <p>ご自身が作成したクルーは、メンバーの端末からも消えます。招待されて参加したクルーからは退出のみとなり、そのクルーにすでに入力した内容はクルーに残ります。</p>
 
       <h2>5. お問い合わせ</h2>
